@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crowdsourced 2D Bakery</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="stage">
+  <div class="topbar" id="topbar">
+    <span>🚀 <b>Crowdsourced 2D Bakery</b> <span id="ver">v1.0.0</span></span><i>|</i>
+    <span>Items placed: <b id="placed">0</b>/<b id="total">30</b></span><i>|</i>
+    <a href="#" id="topCta">Solve trivia to add an item!</a>
+  </div>
+
+  <div class="scene" id="scene">
+    <div class="beam b-top"></div><div class="beam b-1"></div><div class="beam b-2"></div><div class="beam b-3"></div>
+    <div class="brick left"></div><div class="brick right"></div>
+    <div class="door"><i></i></div>
+    <div class="window-l"></div>
+    <div class="bunting"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="chalk"><b>Our Bakery</b><span id="chalkTxt">Build It with Us!</span></div>
+    <div class="plant p1">🪴</div><div class="plant p2">🌿</div>
+
+    <div class="shelfboard s1"></div><div class="shelfboard s2"></div><div class="shelfboard s3"></div><div class="shelfboard s4"></div>
+    <div class="zone z-shelf1"></div><div class="zone z-shelf2"></div><div class="zone z-shelf3"></div>
+    <div class="zone z-right"></div>
+
+    <div class="counter-l"><i></i><i></i></div>
+    <div class="case"><div class="zone z-case"></div><div class="case-shine"></div></div>
+    <div class="counter-r"><div class="zone z-counter"></div></div>
+    <div class="register"><div class="screen"></div></div>
+    <div class="floor"></div>
+    <div class="steam"><i></i><i></i><i></i></div>
+    <div class="cat" id="cat">🐈</div>
+  </div>
+
+  <div class="latest" id="latest" hidden></div>
+</div>
+
+<section class="mine" id="mine" hidden>
+  <h2>📜 Your previous requests</h2>
+  <ul id="mineList"></ul>
+</section>
+
+<div class="modal" id="modal" hidden>
+  <div class="card">
+    <button class="x" id="closeBtn" aria-label="Close">×</button>
+    <div id="stepQ">
+      <h2>BAKERY TRIVIA QUEST</h2>
+      <p class="sub">Solve to suggest a bakery item!</p>
+      <p class="q" id="question">Loading…</p>
+      <form id="qForm"><input id="answer" autocomplete="off" required placeholder="Your answer"><button class="dark">Submit Answer</button></form>
+      <p class="msg" id="qMsg"></p>
+    </div>
+    <div id="stepItem" hidden>
+      <h2>🎉 Correct!</h2>
+      <p class="sub">Suggest <b>one</b> item for the bakery</p>
+      <form id="iForm"><input id="item" maxlength="60" required placeholder="e.g. A chocolate croissant"><button class="dark">Suggest</button></form>
+      <p class="msg" id="iMsg"></p>
+    </div>
+    <div id="stepDone" hidden>
+      <h2>✅ Request received!</h2>
+      <p class="sub">Your item will be added to the bakery within a few hours.<br><b>Please come back later</b> to see it on the shelves!</p>
+      <button class="dark" id="doneBtn">Got it</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+<script src="/app.js"></script>
+</body>
+</html>

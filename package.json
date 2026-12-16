@@ -1,8 +1,15 @@
 {
   "name": "2d-crowd-bakery",
   "version": "1.0.0",
-  "description": "Crowd-sourced 2D bakery",
-  "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node --check server.js" },
-  "engines": { "node": ">=18" }
+  "private": true,
+  "scripts": {
+    "start": "node apps/web/server.js",
+    "start:web": "node apps/web/server.js",
+    "start:admin": "node apps/admin/server.js",
+    "start:worker": "node apps/worker/worker.js",
+    "dev": "node scripts/dev.js",
+    "test": "node --check apps/web/server.js && node --check apps/admin/server.js && node --check apps/worker/worker.js && node --check shared/store.js && node --check shared/sign.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "^8.13.0" }
 }
