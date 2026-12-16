@@ -1,0 +1,8 @@
+{
+  "name": "2d-crowd-bakery",
+  "version": "1.0.0",
+  "description": "Crowd-sourced 2D bakery",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node --check server.js" },
+  "engines": { "node": ">=18" }
+}

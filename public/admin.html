@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakery Admin</title><meta name="robots" content="noindex">
+<style>
+body{font-family:system-ui,sans-serif;background:#2a160a;color:#fff3e0;max-width:760px;margin:30px auto;padding:0 16px}
+input,button{font:inherit;padding:10px;border-radius:8px;border:0}button{background:#ff8e53;cursor:pointer;font-weight:bold}
+table{width:100%;border-collapse:collapse;background:#3b2414;border-radius:10px;overflow:hidden}
+td,th{padding:10px;text-align:left;border-bottom:1px solid #5a3a22}.pending{color:#ffd166}.added{color:#9ef0b4}
+</style></head><body>
+<h1>🥐 Bakery Admin</h1>
+<div id="login"><form id="lf"><input type="password" id="pw" placeholder="Password"> <button>Login</button></form><p id="err"></p></div>
+<div id="panel" hidden><p id="count"></p><table><thead><tr><th>Item</th><th>When</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const api=(u,b)=>fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(async r=>({ok:r.ok,d:await r.json()}));
+const esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML};
+async function refresh(){
+  const {ok,d}=await api('/api/admin/list');
+  if(!ok){login.hidden=false;panel.hidden=true;return}
+  login.hidden=true;panel.hidden=false;
+  count.textContent=d.filter(r=>r.status==='pending').length+' pending / '+d.length+' total';
+  rows.innerHTML=d.map(r=>`<tr><td>${esc(r.item)}</td><td>${new Date(r.created).toLocaleString()}</td><td class="${r.status}">${r.status}</td>
+  <td><button data-id="${r.id}" data-s="${r.status==='added'?'pending':'added'}">${r.status==='added'?'Mark pending':'Mark added'}</button></td></tr>`).join('');
+}
+rows.onclick=async e=>{const b=e.target.closest('button');if(!b)return;await api('/api/admin/status',{id:b.dataset.id,status:b.dataset.s});refresh()};
+lf.onsubmit=async e=>{e.preventDefault();const {ok,d}=await api('/api/admin/login',{password:pw.value});if(ok)refresh();else err.textContent=d.error};
+refresh();
+</script></body></html>
