@@ -1,0 +1,111 @@
+name: Deploy
+
+# Every commit that lands on main redeploys all three services and tracks the result.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+
+  # ---- Railway: public web app ----
+  deploy-web:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: web (Railway)
+      url: ${{ vars.WEB_URL }}
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Railway
+        if: ${{ env.RAILWAY_TOKEN != '' }}
+        run: npx --yes @railway/cli up --service "${{ vars.RAILWAY_SERVICE || 'web' }}" --detach
+      - name: Skipped (no RAILWAY_TOKEN)
+        if: ${{ env.RAILWAY_TOKEN == '' }}
+        run: echo "::warning::RAILWAY_TOKEN not set - web deploy skipped"
+
+  # ---- Render: admin console ----
+  deploy-admin:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: admin (Render)
+      url: ${{ vars.ADMIN_URL }}
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_ADMIN }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::warning::RENDER_DEPLOY_HOOK_ADMIN not set - skipped"; exit 0; fi
+          curl -fsS "$HOOK&ref=${{ github.sha }}" || curl -fsS "$HOOK"
+
+  # ---- Render: bakery-ops worker ----
+  deploy-worker:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: worker (Render)
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_WORKER }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::warning::RENDER_DEPLOY_HOOK_WORKER not set - skipped"; exit 0; fi
+          curl -fsS "$HOOK&ref=${{ github.sha }}" || curl -fsS "$HOOK"
+
+  # ---- Verify the live services came back healthy ----
+  verify:
+    needs: [deploy-web, deploy-admin, deploy-worker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for /health on live URLs
+        env:
+          WEB: ${{ vars.WEB_URL }}
+          ADMIN: ${{ vars.ADMIN_URL }}
+        run: |
+          check() {
+            [ -z "$2" ] && { echo "::warning::$1 URL not configured, skipping"; return 0; }
+            for i in $(seq 1 30); do
+              if curl -fsS --max-time 10 "$2/health" >/dev/null; then echo "$1 healthy"; return 0; fi
+              sleep 10
+            done
+            echo "::error::$1 failed health check"; return 1
+          }
+          sleep 30
+          check web "$WEB"; w=$?
+          check admin "$ADMIN"; a=$?
+          [ $w -eq 0 ] && [ $a -eq 0 ]
+
+  # ---- Signal: tell the team what happened for this commit ----
+  notify:
+    needs: [test, deploy-web, deploy-admin, deploy-worker, verify]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send deploy signal
+        env:
+          WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          RESULT: ${{ needs.verify.result == 'success' && '✅ deployed' || '❌ failed' }}
+        run: |
+          MSG="Bakery ${RESULT} — ${{ github.actor }}: ${{ github.event.head_commit.message }} (${GITHUB_SHA::7}) ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          echo "$MSG"
+          [ -z "$WEBHOOK" ] && exit 0
+          curl -fsS -H 'Content-Type: application/json' -d "$(jq -n --arg t "$MSG" '{text:$t, content:$t}')" "$WEBHOOK"
