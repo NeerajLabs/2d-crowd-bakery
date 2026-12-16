@@ -1,0 +1,26 @@
+services:
+  # Admin dev console (Render web service)
+  - type: web
+    name: bakery-admin
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run start:admin
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # same Postgres URL as Railway web
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        sync: false   # must equal the web app's value
+  # Bakery ops worker / executor (Render background worker)
+  - type: worker
+    name: bakery-worker
+    runtime: node
+    plan: starter     # Render workers have no free tier
+    buildCommand: npm install
+    startCommand: npm run start:worker
+    envVars:
+      - key: DATABASE_URL
+        sync: false
